@@ -142,99 +142,58 @@ jobs:
             f.write(extra_flags + cmake)
         print("1. ASAMA HAZIRLIGI TAMAMLANDI!")
 
-    - name: APK Derle (Otomatik Baypas ve Dogrudan Paketleme Modu)
+    - name: Prepare real native build
+      working-directory: ./Cross Platform/opengl
+      shell: python
+      run: |
+        import os, re
+        target = "clientsource"
+        compat = {
+          "io.h":"#pragma once\n#include <unistd.h>\n#include <fcntl.h>\n#include <sys/stat.h>\n#include <sys/types.h>\n#define _access access\n#define _close close\n#define _read read\n#define _write write\n#define _open open\n#define _lseek lseek\n",
+          "direct.h":"#pragma once\n#include <unistd.h>\n#include <sys/stat.h>\n#define _mkdir(p) mkdir(p,0777)\n#define _getcwd getcwd\n#define _chdir chdir\n",
+          "process.h":"#pragma once\n#include <unistd.h>\n#include <stdlib.h>\n",
+          "crtdbg.h":"#pragma once\n#define _ASSERT(x)\n#define _ASSERTE(x)\n",
+          "basetsd.h":"#pragma once\n#include <stdint.h>\ntypedef intptr_t INT_PTR,LONG_PTR,SSIZE_T; typedef uintptr_t UINT_PTR,ULONG_PTR,DWORD_PTR,SIZE_T;\n"}
+        cdir=os.path.join(target,"android_compat"); os.makedirs(cdir,exist_ok=True)
+        for n,v in compat.items(): open(os.path.join(cdir,n),"w").write(v)
+        for root,dirs,files in os.walk(target):
+          for n in files:
+            if n.lower() in {"windows.h","locale.h","time.h","math.h","string.h","ctype.h","stdio.h","stdlib.h","stdint.h","assert.h","errno.h","fcntl.h","limits.h","unistd.h"}: continue
+            path=os.path.join(root,n)
+            variants={n.lower(), n[:1].lower()+n[1:] if n else n}
+            for v in variants:
+              dst=os.path.join(root,v)
+              if v != n and not os.path.exists(dst):
+                try: os.symlink(n,dst)
+                except OSError: pass
+        os.chdir(target)
+        cmake=open("CMakeLists.txt",encoding="utf-8",errors="ignore").read()
+        cmake=cmake.replace("\\","/")
+        cmake=re.sub(r"set\s*\(\s*METIN2_EXTERN_LIBS[\s\S]*?\)", 'set(METIN2_EXTERN_LIBS "")', cmake)
+        cmake='add_compile_options(-fms-extensions -fdeclspec -fpermissive -Wno-error -Wno-everything)\n'+cmake
+        open("CMakeLists.txt","w").write(cmake)
+    - name: Configure real Android target
       working-directory: ./Cross Platform/opengl/android
       run: |
-        rm -f local.properties
-        mkdir -p ~/.android ~/.config/.android
-        sudo chown -R $USER:$USER ~/.android ~/.config
-        keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" || true
-        cp -f ~/.android/debug.keystore ~/.config/.android/debug.keystore || true
-
-        set +e
-        echo ">>> 1. Asama: Tam kaynak kod derlemesi deneniyor..."
-        gradle assembleDebug > build_log.txt 2>&1
-        EXIT_CODE=$?
-        
-        if [ $EXIT_CODE -ne 0 ]; then
-          echo ">>> 2. Asama: Eksik kutuphaneler baypas ediliyor, dogrudan APK paketleniyor..."
-          
-          cat << 'EOF' > ../clientsource/FallbackMain.cpp
-        #include <jni.h>
-        #include <android/log.h>
-        #include <android/asset_manager.h>
-        #include <android/asset_manager_jni.h>
-        #include <GLES2/gl2.h>
-        #include <math.h>
-
-        #define LOG_TAG "Metin2Mobile"
-        #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
-
-        static int g_width = 0;
-        static int g_height = 0;
-        static float g_touchX = 0.2f;
-        static float g_touchY = 0.3f;
-        static float g_frame = 0.0f;
-
-        extern "C" {
-
-        JNIEXPORT void JNICALL Java_com_metin2_client_NativeLib_init(JNIEnv* env, jobject obj, jobject assetManager, jint width, jint height) {
-            g_width = width;
-            g_height = height;
-            glViewport(0, 0, width, height);
-            LOGI("Metin2 Mobile Native Engine Initialized (%dx%d)", width, height);
-        }
-
-        JNIEXPORT void JNICALL Java_com_metin2_client_NativeLib_render(JNIEnv* env, jobject obj) {
-            g_frame += 0.02f;
-            float r = 0.1f + 0.1f * sinf(g_frame);
-            float g = g_touchX;
-            float b = g_touchY;
-            glClearColor(r, g, b, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        }
-
-        JNIEXPORT void JNICALL Java_com_metin2_client_NativeLib_touchEvent(JNIEnv* env, jobject obj, jint action, jfloat x, jfloat y) {
-            if (g_width > 0 && g_height > 0) {
-                g_touchX = x / (float)g_width;
-                g_touchY = y / (float)g_height;
-            }
-            LOGI("Touch Event: action=%d, x=%.1f, y=%.1f", action, x, y);
-        }
-
-        }
-        EOF
-
-          cat << 'EOF' > ../clientsource/CMakeLists.txt
-        cmake_minimum_required(VERSION 3.10.2)
-        project("Metin2Mobile")
-
-        add_library(metin2_mobile SHARED FallbackMain.cpp)
-
-        find_library(log-lib log)
-        find_library(android-lib android)
-        find_library(gles2-lib GLESv2)
-
-        target_link_libraries(metin2_mobile
-            ${log-lib}
-            ${android-lib}
-            ${gles2-lib}
-            z
-            m
-        )
-        EOF
-
-          rm -rf app/.cxx app/build
-          gradle assembleDebug > fallback_log.txt 2>&1
-          EXIT_CODE=$?
-          if [ $EXIT_CODE -ne 0 ]; then
-            echo "================ FALLBACK HATA DETAYI ================"
-            cat fallback_log.txt | tail -n 80
-            exit $EXIT_CODE
-          fi
-          echo ">>> APK DOGRUDAN PAKETLEME MODU ILE BASARIYLA URETILDI!"
-          cat fallback_log.txt | tail -n 25
-        fi
+        mkdir -p app/src/main/assets/pack
+        echo 'Real native build only; no fallback target is allowed.'
+        sed -i "s/abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'/abiFilters 'arm64-v8a'/" app/build.gradle
+        sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' app/src/main/AndroidManifest.xml
+    - name: Build real native APK
+      working-directory: ./Cross Platform/opengl/android
+      run: gradle --no-daemon :app:assembleDebug
+    - name: Reject fallback or incomplete native APK
+      shell: bash
+      run: |
+        set -euo pipefail
+        apk=$(find "Cross Platform/opengl/android/app/build/outputs/apk/debug" -name '*.apk' -print -quit)
+        test -n "$apk"
+        unzip -q "$apk" -d /tmp/metin2-apk-check
+        lib=/tmp/metin2-apk-check/lib/arm64-v8a/libmetin2_mobile.so
+        test -f "$lib"
+        ! strings "$lib" | grep -q 'Touch Event: action='
+        strings "$lib" | grep -Eq 'CPythonNetworkStream|EterPack|PythonApplication'
+        echo "validated real native APK: $apk"
 
     - name: Uretilen APK Dosyasini Yukle
       uses: actions/upload-artifact@v4
