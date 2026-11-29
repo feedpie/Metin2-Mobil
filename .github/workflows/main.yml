@@ -168,6 +168,14 @@ jobs:
                 except OSError: pass
         os.chdir(target)
         cmake=open("CMakeLists.txt",encoding="utf-8",errors="ignore").read()
+        # GrpOpenGL.h uses the D3D compatibility names before its later Android
+        # typedef block. Add the forward declarations needed by clang.
+        gp=os.path.join(target,"EterLib","GrpOpenGL.h")
+        g=open(gp,encoding="latin-1").read()
+        pre="""\n#ifdef ANDROID\ntypedef const char* LPCSTR;\ntypedef const void* CONSTVOID;\ntypedef void* HWND;\ntypedef int D3DFORMAT; typedef int D3DPOOL; typedef int D3DMULTISAMPLE_TYPE; typedef int D3DDEVTYPE;\ntypedef int D3DPRIMITIVETYPE;\ntypedef struct D3DVIEWPORT8 { DWORD X,Y,Width,Height; float MinZ,MaxZ; } D3DVIEWPORT8;\ntypedef struct D3DADAPTER_IDENTIFIER8 D3DADAPTER_IDENTIFIER8;\ntypedef void* LPDIRECT3DDEVICE8; typedef void* LPDIRECT3DTEXTURE8; typedef void* LPDIRECT3DSURFACE8;\n#ifndef CONST\n#define CONST const\n#endif\n#ifndef D3DFMT_A8R8G8B8\n#define D3DFMT_A8R8G8B8 21\n#define D3DFMT_X8R8G8B8 22\n#define D3DFMT_D16 80\n#endif\n#endif\n"""
+        if 'typedef struct D3DVIEWPORT8' not in g:
+          g=pre+g
+          open(gp,"w",encoding="latin-1").write(g)
         cmake=cmake.replace("\\","/")
         cmake=re.sub(r"set\s*\(\s*METIN2_EXTERN_LIBS[\s\S]*?\)", 'set(METIN2_EXTERN_LIBS "")', cmake)
         cmake='add_compile_options(-fms-extensions -fdeclspec -fpermissive -Wno-error -Wno-everything)\n'+cmake
