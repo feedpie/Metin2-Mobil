@@ -1,7 +1,8 @@
 #pragma once
 
 // OpenGL Headers for Mobile (GLES2 default for high compatibility)
-#ifdef ANDROID
+#ifdef __ANDROID__
+    #include "../android_compat/windows.h"
     #include <GLES2/gl2.h>
     #include <GLES2/gl2ext.h>
 #else
@@ -26,33 +27,12 @@ typedef long HRESULT;
 #define SUCCEEDED(hr) (((HRESULT)(hr)) >= 0)
 #endif
 
-#ifdef ANDROID
-typedef const void* LPCVOID;
-typedef void* LPVOID;
-typedef struct { BYTE peRed; BYTE peGreen; BYTE peBlue; BYTE peFlags; } PALETTEENTRY;
-#endif
-
-typedef unsigned int UINT;
-typedef unsigned long DWORD;
-typedef unsigned char BYTE;
-typedef unsigned short WORD;
-typedef int BOOL;
 #ifndef TRUE
 #define TRUE 1
 #endif
 #ifndef FALSE
 #define FALSE 0
 #endif
-
-struct D3DXIMAGE_INFO {
-    UINT Width;
-    UINT Height;
-    UINT Depth;
-    UINT MipLevels;
-    int Format;
-    int ResourceType;
-    int ImageFileFormat;
-};
 
 // Simple D3DX Math simulation for OpenGL
 struct GLMATRIX {
@@ -416,7 +396,7 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
             return S_OK;
         }
         HRESULT CreateDevice(UINT, int, HWND hWnd, DWORD, D3DPRESENT_PARAMETERS*, IDirect3DDevice8** ppDevice) {
-#ifndef ANDROID
+#ifndef __ANDROID__
             HDC hDC = GetDC(hWnd);
             static PIXELFORMATDESCRIPTOR pfd = {
                 sizeof(PIXELFORMATDESCRIPTOR), 1,
@@ -441,11 +421,11 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
     
     inline IDirect3D8* Direct3DCreate8(UINT) { return new IDirect3D8(); }
     struct IDirect3DDevice8 {
-#ifndef ANDROID
+#ifndef __ANDROID__
         HDC m_hDC;
 #endif
         IDirect3DDevice8() {
-#ifndef ANDROID
+#ifndef __ANDROID__
             m_hDC = NULL;
 #endif
         }
@@ -480,7 +460,7 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
                 mask |= GL_COLOR_BUFFER_BIT;
             }
             if (flags & 2) { // D3DCLEAR_ZBUFFER
-                #ifndef ANDROID
+                #ifndef __ANDROID__
                     glClearDepth(z);
                 #else
                     glClearDepthf(z);
@@ -493,7 +473,7 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
         HRESULT TestCooperativeLevel() { return S_OK; }
         HRESULT Reset(D3DPRESENT_PARAMETERS*) { return S_OK; }
         HRESULT Present(const RECT*,const RECT*,HWND,const void*) { 
-#ifndef ANDROID
+#ifndef __ANDROID__
             if (m_hDC) SwapBuffers(m_hDC);
 #endif
             return S_OK; 
@@ -549,7 +529,7 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
                 case 6: mode = GL_TRIANGLE_FAN; count = (GLsizei)primCount + 2; break;
             }
             
-            #ifndef ANDROID
+            #ifndef __ANDROID__
             glEnableClientState(GL_VERTEX_ARRAY);
             
             int offset = 0;
@@ -606,7 +586,7 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
             return S_OK;
         }
         HRESULT DrawIndexedPrimitiveUP(D3DPRIMITIVETYPE PrimitiveType, UINT MinVertexIndex, UINT NumVertexIndices, UINT PrimitiveCount, const void* pIndexData, D3DFORMAT IndexDataFormat, const void* pVertexStreamZeroData, UINT VertexStreamZeroStride) {
-            #ifndef ANDROID
+            #ifndef __ANDROID__
             glEnableClientState(GL_VERTEX_ARRAY);
             if (VertexStreamZeroStride >= 20) {
                 glEnableClientState(GL_COLOR_ARRAY);
@@ -649,7 +629,7 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
             return S_OK; 
         }
         HRESULT DrawPrimitiveUP(D3DPRIMITIVETYPE PrimitiveType, UINT PrimitiveCount, const void* pVertexStreamZeroData, UINT VertexStreamZeroStride) {
-            #ifndef ANDROID
+            #ifndef __ANDROID__
             glEnableClientState(GL_VERTEX_ARRAY);
             if (VertexStreamZeroStride >= 20) { // XYZ + COLOR + TEX
                 glEnableClientState(GL_COLOR_ARRAY);
@@ -668,7 +648,7 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
             return S_OK;
         }
         HRESULT SetTextureStageState(DWORD stage, D3DTEXTURESTAGESTATETYPE type, DWORD value) {
-            #ifndef ANDROID
+            #ifndef __ANDROID__
             glActiveTexture(GL_TEXTURE0 + stage);
             switch(type) {
                 case 10: // D3DTSS_ADDRESSU
@@ -704,12 +684,12 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
                     glDepthMask(Value ? GL_TRUE : GL_FALSE);
                     break;
                 case D3DRS_ALPHATESTENABLE:
-                    #ifndef ANDROID
+                    #ifndef __ANDROID__
                     if (Value) glEnable(GL_ALPHA_TEST); else glDisable(GL_ALPHA_TEST);
                     #endif
                     break;
                 case D3DRS_ALPHAFUNC:
-                    #ifndef ANDROID
+                    #ifndef __ANDROID__
                     glAlphaFunc(GL_GREATER, 0.5f); // simplified mapping
                     #endif
                     break;
@@ -741,7 +721,7 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
             return S_OK;
         }
         HRESULT SetTexture(DWORD stage, LPDIRECT3DBaseTexture8 tex) { 
-            #ifndef ANDROID
+            #ifndef __ANDROID__
             glActiveTexture(GL_TEXTURE0 + stage);
             if (tex) {
                 IDirect3DTexture8* gtex = (IDirect3DTexture8*)tex;
@@ -755,7 +735,7 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
             return S_OK; 
         }
         HRESULT SetTransform(DWORD type, const GLMATRIX* mat) { 
-            #ifndef ANDROID
+            #ifndef __ANDROID__
             if (type == 3) glMatrixMode(GL_PROJECTION);
             else glMatrixMode(GL_MODELVIEW);
             glLoadMatrixf(&mat->m[0][0]);
@@ -877,10 +857,6 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
         }
         GLMATRIX* GetTop() { return &m_stack.back(); }
         ULONG Release() { delete this; return 0; }
-    };
-    struct D3DVIEWPORT8 {
-        DWORD X, Y, Width, Height;
-        float MinZ, MaxZ;
     };
     struct D3DCAPS8 {
         DWORD TextureCaps;
@@ -1014,7 +990,6 @@ inline GLVECTOR2* D3DXVec2CCW(GLVECTOR2* pOut, const GLVECTOR2* pV) { *pOut = *p
     typedef ID3DXMesh* LPD3DXMESH;
     
     // D3D Enum Types Stubbed
-    typedef int D3DFORMAT;
     typedef int D3DPRIMITIVETYPE;
     typedef int D3DDEVTYPE;
     typedef int D3DTEXTUREOP;

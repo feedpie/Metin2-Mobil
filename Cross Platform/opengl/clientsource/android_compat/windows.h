@@ -29,6 +29,7 @@ typedef const void* LPCVOID;
 typedef uint32_t UINT;
 typedef int32_t INT;
 typedef float FLOAT;
+typedef unsigned long ULONG;
 typedef void* HWND;
 typedef void* HDC;
 typedef void* HGLRC;
@@ -36,6 +37,9 @@ typedef void* HMODULE;
 typedef void* HINSTANCE;
 typedef long LRESULT;
 typedef long HRESULT;
+#ifndef CONST
+#define CONST const
+#endif
 
 #define TRUE 1
 #define FALSE 0
@@ -104,6 +108,20 @@ typedef struct _D3DVIEWPORT8 {
 typedef uint32_t D3DCOLOR;
 typedef uint32_t D3DFORMAT;
 typedef uint32_t D3DPOOL;
+typedef int D3DPRIMITIVETYPE;
+typedef int D3DDEVTYPE;
+typedef int D3DTEXTUREOP;
+typedef int D3DRENDERSTATETYPE;
+typedef int D3DTEXTURESTAGESTATETYPE;
+typedef int D3DBLEND;
+typedef int D3DCMPFUNC;
+typedef int D3DCULL;
+typedef int D3DLIGHTSTATETYPE;
+typedef int D3DCOLORVALUE;
+typedef int D3DFILLMODE;
+typedef int D3DMULTISAMPLE_TYPE;
+typedef int D3DTRANSFORMSTATETYPE;
+typedef int D3DBACKBUFFER_TYPE;
 
 #define D3DX_DEFAULT            ((UINT)-1)
 #define D3DFMT_A8R8G8B8         21
