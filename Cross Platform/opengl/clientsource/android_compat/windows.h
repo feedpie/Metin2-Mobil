@@ -141,6 +141,11 @@ typedef int D3DBACKBUFFER_TYPE;
 
 typedef struct IDirect3DDevice8 *LPDIRECT3DDEVICE8;
 typedef struct IDirect3DTexture8 *LPDIRECT3DTEXTURE8;
+typedef struct IDirect3DSurface8 *LPDIRECT3DSURFACE8;
+typedef struct IDirect3DBaseTexture8 *LPDIRECT3DBaseTexture8;
+typedef struct IDirect3DVertexBuffer8 *LPDIRECT3DVERTEXBUFFER8;
+typedef struct IDirect3DIndexBuffer8 *LPDIRECT3DINDEXBUFFER8;
+typedef struct IDirect3D8 *LPDIRECT3D8;
 
 #ifdef __cplusplus
 }
