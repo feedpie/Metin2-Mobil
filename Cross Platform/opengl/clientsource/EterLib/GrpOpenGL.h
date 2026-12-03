@@ -17,6 +17,31 @@
 #include <string.h>
 #include <vector>
 
+// Keep the state names local to this compatibility header.  Some Android
+// builds preprocess the Windows shim through a legacy include path and lose
+// its D3D macro definitions before the device implementation below.
+#ifndef D3DRS_ZENABLE
+#define D3DRS_ZENABLE 7
+#define D3DRS_ZWRITEENABLE 14
+#define D3DRS_ALPHATESTENABLE 15
+#define D3DRS_SRCBLEND 19
+#define D3DRS_DESTBLEND 20
+#define D3DRS_CULLMODE 22
+#define D3DRS_ZFUNC 23
+#define D3DRS_ALPHAFUNC 25
+#define D3DRS_ALPHABLENDENABLE 27
+#define D3DBLEND_ZERO 1
+#define D3DBLEND_ONE 2
+#define D3DBLEND_SRCCOLOR 3
+#define D3DBLEND_SRCALPHA 5
+#define D3DBLEND_INVSRCALPHA 6
+#define D3DBLEND_INVDESTCOLOR 10
+#define D3DCULL_NONE 1
+#define D3DCULL_CW 2
+#define D3DDEVCAPS_HWTRANSFORMANDLIGHT 0x00000010
+#define D3DCAPS2_CANRENDERWINDOWED 0x00080000
+#endif
+
 // Some Android translation units include this header through legacy source
 // files that define ANDROID rather than __ANDROID__.  The GLES headers expose
 // the following typedefs, but provide these guarded aliases for older NDK
